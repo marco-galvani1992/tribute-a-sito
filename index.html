@@ -874,7 +874,7 @@ a:hover > .freccia { transform: translateX(4px); }
 <script>
 (function () {
   'use strict';
-  var API = 'https://script.google.com/macros/s/AKfycbzFQTgnms2pa01cVrtcpC-oy5PH21eZ1sbL9S4QefigTmYcA0hdAGypQEN2Cbcn19T0/exec';
+  var API = 'https://tribute-a.tribute-a-server.workers.dev/';
   var $ = function (id) { return document.getElementById(id); };
   document.documentElement.classList.add('js');
   var chiama = function (fn, args) {
@@ -929,6 +929,24 @@ a:hover > .freccia { transform: translateX(4px); }
   var testo = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
   var lista = $('lista-concerti');
   var vuoto = function (t) { lista.innerHTML = '<li class="concerti-vuoto">' + t + '</li>'; };
+  // orario con il fuso giusto (+02:00 d'estate, +01:00 d'inverno); il live dura circa 2 ore. Prezzo dei biglietti: non lo sappiamo, non si scrive
+  var orario = function (data, ora, piuOre) {
+    var p = data.split('-').map(Number), h = ora.split(':').map(Number);
+    var ultimaDom = function (m) { var d = new Date(Date.UTC(p[0], m, 31)); if (d.getUTCMonth() !== m) d = new Date(Date.UTC(p[0], m, 30)); return Date.UTC(p[0], m, d.getUTCDate() - d.getUTCDay(), 3); };
+    var t = Date.UTC(p[0], p[1] - 1, p[2], h[0] + piuOre, h[1]);
+    return new Date(t).toISOString().slice(0, 19) + (t >= ultimaDom(2) && t < ultimaDom(9) ? '+02:00' : '+01:00');
+  };
+  var eventoGoogle = function (c) {
+    var dove = [c.titolo, c.luogo].filter(Boolean).join(', ');
+    return { '@context': 'https://schema.org', '@type': 'MusicEvent', name: 'Tribute-A live · ' + c.titolo,
+      description: 'Concerto dal vivo dei Tribute-A, party band di Verona: due ore di successi da cantare e ballare. ' + dove + '.',
+      image: ['https://www.tribute-a.it/share.jpg'], url: 'https://www.tribute-a.it/#concerti',
+      startDate: c.ora ? orario(c.data, c.ora, 0) : c.data, endDate: c.ora ? orario(c.data, c.ora, 2) : c.data,
+      eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: { '@type': 'Place', name: c.titolo, address: { '@type': 'PostalAddress', addressLocality: c.luogo || c.titolo, addressCountry: 'IT' } },
+      organizer: { '@type': 'Organization', name: c.titolo },
+      performer: { '@type': 'MusicGroup', name: 'Tribute-A', url: 'https://www.tribute-a.it/' } };
+  };
   chiama('concertiPubblici').then(function (l) {
     if (!l || !l.length) return vuoto('In questo momento non ci sono date aperte al pubblico. Le annunciamo su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.');
     lista.innerHTML = l.map(function (c) {
@@ -939,12 +957,7 @@ a:hover > .freccia { transform: translateX(4px); }
     }).join('');
     // per Google: ogni data come evento musicale
     var ld = document.createElement('script'); ld.type = 'application/ld+json';
-    ld.textContent = JSON.stringify(l.map(function (c) {
-      return { '@context': 'https://schema.org', '@type': 'MusicEvent', name: 'Tribute-A live · ' + c.titolo, startDate: c.data + (c.ora ? 'T' + c.ora + ':00+01:00' : ''),
-        eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-        location: { '@type': 'Place', name: c.titolo, address: { '@type': 'PostalAddress', addressLocality: c.luogo || c.titolo, addressCountry: 'IT' } },
-        performer: { '@type': 'MusicGroup', name: 'Tribute-A', url: 'https://www.tribute-a.it/' } };
-    }));
+    ld.textContent = JSON.stringify(l.map(eventoGoogle));
     document.head.appendChild(ld);
   }).catch(function () { vuoto('Le prossime date le trovate su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.'); });
 
