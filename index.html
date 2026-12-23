@@ -604,6 +604,7 @@ a:hover > .freccia { transform: translateX(4px); }
   @keyframes su { from { opacity: 0; transform: translateY(30px); } }
 }
 </style>
+<script type="application/ld+json" id="dati-concerti">[{"@context":"https://schema.org","@type":"MusicEvent","name":"Tribute-A live · Panta Rei","description":"Concerto dal vivo dei Tribute-A, party band di Verona: due ore di successi da cantare e ballare. Panta Rei.","image":["https://www.tribute-a.it/share.jpg"],"url":"https://www.tribute-a.it/#concerti","startDate":"2027-01-16T22:00:00+01:00","endDate":"2027-01-17T00:00:00+01:00","eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"Panta Rei","address":{"@type":"PostalAddress","addressLocality":"Panta Rei","addressCountry":"IT"}},"organizer":{"@type":"Organization","name":"Panta Rei"},"performer":{"@type":"MusicGroup","name":"Tribute-A","url":"https://www.tribute-a.it/"}},{"@context":"https://schema.org","@type":"MusicEvent","name":"Tribute-A live · Sagra di Lugagnago","description":"Concerto dal vivo dei Tribute-A, party band di Verona: due ore di successi da cantare e ballare. Sagra di Lugagnago.","image":["https://www.tribute-a.it/share.jpg"],"url":"https://www.tribute-a.it/#concerti","startDate":"2027-07-24","endDate":"2027-07-24","eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"Sagra di Lugagnago","address":{"@type":"PostalAddress","addressLocality":"Sagra di Lugagnago","addressCountry":"IT"}},"organizer":{"@type":"Organization","name":"Sagra di Lugagnago"},"performer":{"@type":"MusicGroup","name":"Tribute-A","url":"https://www.tribute-a.it/"}},{"@context":"https://schema.org","@type":"MusicEvent","name":"Tribute-A live · Bocciodromo Mozzecane","description":"Concerto dal vivo dei Tribute-A, party band di Verona: due ore di successi da cantare e ballare. Bocciodromo Mozzecane.","image":["https://www.tribute-a.it/share.jpg"],"url":"https://www.tribute-a.it/#concerti","startDate":"2027-11-27T21:00:00+01:00","endDate":"2027-11-27T23:00:00+01:00","eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","location":{"@type":"Place","name":"Bocciodromo Mozzecane","address":{"@type":"PostalAddress","addressLocality":"Bocciodromo Mozzecane","addressCountry":"IT"}},"organizer":{"@type":"Organization","name":"Bocciodromo Mozzecane"},"performer":{"@type":"MusicGroup","name":"Tribute-A","url":"https://www.tribute-a.it/"}}]</script>
 </head>
 <body>
 <a class="salta" href="#contenuto">Vai al contenuto</a>
@@ -713,7 +714,7 @@ a:hover > .freccia { transform: translateX(4px); }
         <p class="capo">Le date aperte a tutti: locali, sagre e piazze. Venite a ballare.</p>
       </div>
       <ol class="concerti" id="lista-concerti" aria-live="polite">
-        <li class="concerti-vuoto">Carico le prossime date…</li>
+        <li class="concerto"><time datetime="2027-01-16T22:00"><b>16</b><span>Gen 2027</span></time><div><h3>Panta Rei</h3><p>Sabato · Panta Rei · ore 22:00</p></div><span class="tipo">Locale</span></li><li class="concerto"><time datetime="2027-07-24"><b>24</b><span>Lug 2027</span></time><div><h3>Sagra di Lugagnago</h3><p>Sabato</p></div><span class="tipo">Sagra</span></li><li class="concerto"><time datetime="2027-11-27T21:00"><b>27</b><span>Nov 2027</span></time><div><h3>Bocciodromo Mozzecane</h3><p>Sabato · Bocciodromo Mozzecane · ore 21:00</p></div><span class="tipo">Locale</span></li>
       </ol>
     </div>
   </section>
@@ -924,11 +925,10 @@ a:hover > .freccia { transform: translateX(4px); }
   } else entra.forEach(function (el) { el.classList.add('vista'); });
 
   // ── prossimi concerti dal gestionale (solo locali e sagre confermati)
+  // CONCERTI-INIZIO (questo pezzo lo usa anche test/crea-sito-band.js, per scrivere i concerti già dentro la pagina: Google non sempre aspetta la chiamata)
   var MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
   var GIORNI = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
-  var testo = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
-  var lista = $('lista-concerti');
-  var vuoto = function (t) { lista.innerHTML = '<li class="concerti-vuoto">' + t + '</li>'; };
+  var testo = function (s) { return (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   // orario con il fuso giusto (+02:00 d'estate, +01:00 d'inverno); il live dura circa 2 ore. Prezzo dei biglietti: non lo sappiamo, non si scrive
   var orario = function (data, ora, piuOre) {
     var p = data.split('-').map(Number), h = ora.split(':').map(Number);
@@ -937,7 +937,7 @@ a:hover > .freccia { transform: translateX(4px); }
     return new Date(t).toISOString().slice(0, 19) + (t >= ultimaDom(2) && t < ultimaDom(9) ? '+02:00' : '+01:00');
   };
   var eventoGoogle = function (c) {
-    var dove = [c.titolo, c.luogo].filter(Boolean).join(', ');
+    var dove = [c.titolo, c.luogo !== c.titolo && c.luogo].filter(Boolean).join(', ');
     return { '@context': 'https://schema.org', '@type': 'MusicEvent', name: 'Tribute-A live · ' + c.titolo,
       description: 'Concerto dal vivo dei Tribute-A, party band di Verona: due ore di successi da cantare e ballare. ' + dove + '.',
       image: ['https://www.tribute-a.it/share.jpg'], url: 'https://www.tribute-a.it/#concerti',
@@ -947,19 +947,26 @@ a:hover > .freccia { transform: translateX(4px); }
       organizer: { '@type': 'Organization', name: c.titolo },
       performer: { '@type': 'MusicGroup', name: 'Tribute-A', url: 'https://www.tribute-a.it/' } };
   };
-  chiama('concertiPubblici').then(function (l) {
-    if (!l || !l.length) return vuoto('In questo momento non ci sono date aperte al pubblico. Le annunciamo su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.');
-    lista.innerHTML = l.map(function (c) {
+  var vociConcerti = function (l) {
+    return l.map(function (c) {
       var p = c.data.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
       return '<li class="concerto"><time datetime="' + testo(c.data + (c.ora ? 'T' + c.ora : '')) + '"><b>' + p[2] + '</b><span>' + MESI[p[1] - 1] + ' ' + p[0] + '</span></time>' +
         '<div><h3>' + testo(c.titolo) + '</h3><p>' + testo([GIORNI[d.getDay()], c.luogo, c.ora && 'ore ' + c.ora].filter(Boolean).join(' · ')) + '</p></div>' +
         '<span class="tipo">' + (c.tipo === 'Sagra' ? 'Sagra' : 'Locale') + '</span></li>';
     }).join('');
+  };
+  // CONCERTI-FINE
+  var lista = $('lista-concerti');
+  var vuoto = function (t) { lista.innerHTML = '<li class="concerti-vuoto">' + t + '</li>'; };
+  chiama('concertiPubblici').then(function (l) {
+    var ld = $('dati-concerti');
+    if ((!l || !l.length) && ld) ld.remove();
+    if (!l || !l.length) return vuoto('In questo momento non ci sono date aperte al pubblico. Le annunciamo su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.');
+    lista.innerHTML = vociConcerti(l);
     // per Google: ogni data come evento musicale
-    var ld = document.createElement('script'); ld.type = 'application/ld+json';
+    if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'dati-concerti'; document.head.appendChild(ld); }
     ld.textContent = JSON.stringify(l.map(eventoGoogle));
-    document.head.appendChild(ld);
-  }).catch(function () { vuoto('Le prossime date le trovate su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.'); });
+  }).catch(function () { if (!lista.querySelector('.concerto')) vuoto('Le prossime date le trovate su <a href="https://www.instagram.com/tributeaband/" target="_blank" rel="noopener">Instagram</a>.'); });
 
   // ── consenso ai cookie: Google Analytics e pixel di Meta si caricano SOLO dopo il sì (niente prima)
   var GA_ID = 'G-E1SZ30N3HK';
